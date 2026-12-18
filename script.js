@@ -55,15 +55,18 @@ alluser.push(papa);
 console.log(alluser)
 
 function adduserCardtoDom(user) {
-    const cardcontainer = document.getElementById("card-container");
-    cardcontainer.innerHTML += `
+    //const cardcontainer = document.getElementById("card-container");
+    const $cardcontainer= $("#card-container");
+    //cardcontainer.innerHTML += 
+    $cardcontainer.append(
+    `
     <div class="card">
         <div class="left blue" style="background-color: ${user.color}">
             <p>${user.level}</p>
 
             <img src="${user.imageURL}" alt="${user.name}">
 
-            <p id="user-point-${user.name}"class="user-point">${user.points} points </p>
+            <p id="user-point-${user.name}"  class="user-point">${user.points} points </p>
         </div>
             <div class="flex-wrap">
                 <button class="plus-minus-button"onclick="decrementPoints('${user.name}')">-</button>
@@ -82,13 +85,14 @@ function adduserCardtoDom(user) {
             </a>
         </div>
     </div>
-`;
+`)
 
 
 
 }    
 function renderuserstoDom(userlist){
-    document.getElementById("card-container").innerHTML="";
+   // document.getElementById("card-container").innerHTML="";
+    $("#card-container").empty();
     for (const user of userlist){
         adduserCardtoDom(user);
     }
@@ -98,17 +102,22 @@ renderuserstoDom (alluser)
 function incrementPoints (name){
     const user= alluser.find((use)=>user.name === name);
     user.points +=1;
-    document.getElementById(`user-point-${user.name}`).textcontent =`${user.name}points`;
+//    document.getElementById(`user-point-${user.name}`).textcontent =`${user.name}points`;
+ $(`#user-point-${user.name}`).text(`${user.points} points`);
 }
 function decrementPoints (name){
     const user= alluser.find((use)=>user.name === name);
      user.points -=1;
-    document.getElementById(`user-point-${user.name}`).textcontent =`${user.name}points`;
+ $(`#user-point-${user.name}`).text(`${user.points} points`);
+
+
+   // document.getElementById(`user-point-${user.name}`).textcontent =`${user.name}points`;
 }
 
 renderuserstoDom (alluser)
 function sortUsers() {
-    const property = document.getElementById("sortBy").value;
+  const property = document.getElementById("sortBy").value;
+  //const  $property= $("#sortBy").val();
 
     alluser.sort((a, b) => {
         if (a[property] > b[property]) return 1;
