@@ -1,129 +1,104 @@
-class user{
-    constructor(level,imageURL,points,name,description,color,linkedinURL){
-        this.level=level;
-        this.imageURL=imageURL;
-        this.points=points;
-        this.name=name;
-        this.description=description;
-        this.color=color;
-        this.linkedinURL=linkedinURL;
+const supabaseURL = "https://gwmfrdewptzgcbxftmwr.supabase.co";
+const supabaseKey = "sb_publishable_cidtTFvVYlvOdTZK93cfsg_0lIvA2E0";
 
-    }
+const { createClient } = window.supabase;
+const client = createClient(supabaseURL, supabaseKey);
+
+let allUsers = [];
+
+async function fetchUsers() {
+  const { data, error } = await client
+    .from("students")
+    .select("*")
+    .order("id", { ascending: true });
+
+  if (error) {
+    console.error("Fetch error:", error);
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    console.log("No data available");
+    return;
+  }
+
+  allUsers = data;
+  renderUsersToDom(allUsers);
 }
-const ikram = new user(
-     22,
-    "https://cdn-icons-png.flaticon.com/512/147/147144.png",
-    99999,
-    "ikram",
-    "orem ipsumpat mauris, at molestie lacus. Nam vestibulum sodales odio ut pulvinar",
-    "#1a9161",
-    "https://www.linkedin.com/in/your-username/",
-)
-const mama = new user(
-     33,
-    "https://cdn-icons-png.flaticon.com/512/147/147144.png",
-    88888,
-    "mama",
-    "orem ipsumpat mauris, at molestie lacus. Nam vestibulum sodales odio ut pulvinar",
-    "#d823a8",
-    "https://www.linkedin.com/in/your-username/",
-)
-const ann = new user(
-     44,
-    "https://cdn-icons-png.flaticon.com/512/147/147144.png",
-    77777,
-    "ann",
-    "orem ipsumpat mauris, at molestie lacus. Nam vestibulum sodales odio ut pulvinar",
-    "#eff31e",
-    "https://www.linkedin.com/in/your-username/",
-)
-const papa = new user(
-     55,
-    "https://cdn-icons-png.flaticon.com/512/147/147144.png",
-    66666,
-    "papa",
-    "orem ipsumpat mauris, at molestie lacus. Nam vestibulum sodales odio ut pulvinar",
-    "#2315f4",
-    "https://www.linkedin.com/in/your-username/",
-)
 
-const alluser=[];
-alluser.push(ikram);
-alluser.push(mama);
-alluser.push(ann);
-alluser.push(papa);
-console.log(alluser)
+function addUserCardToDom(user) {
+  const $cardContainer = $("#card-container");
 
-function adduserCardtoDom(user) {
-    //const cardcontainer = document.getElementById("card-container");
-    const $cardcontainer= $("#card-container");
-    //cardcontainer.innerHTML += 
-    $cardcontainer.append(
-    `
+  $cardContainer.append(`
     <div class="card">
-        <div class="left blue" style="background-color: ${user.color}">
-            <p>${user.level}</p>
+      <div class="left blue" style="background-color: ${user.card_color || "#4A00E0"}">
+        <p>LEVEL ${user.level}</p>
+        <img src="${user.image_url || "https://via.placeholder.com/120"}" alt="${user.name}">
+        <p id="user-point-${user.id}" class="user-point">${user.points} points</p>
 
-            <img src="${user.imageURL}" alt="${user.name}">
-
-            <p id="user-point-${user.name}"  class="user-point">${user.points} points </p>
+        <div class="points-controls">
+          <button class="plus-minus-button" onclick="decrementPoints(${user.id})">-</button>
+          <button class="plus-minus-button" onclick="incrementPoints(${user.id})">+</button>
         </div>
-            <div class="flex-wrap">
-                <button class="plus-minus-button"onclick="decrementPoints('${user.name}')">-</button>
+      </div>
 
-                <button class="plus-minus-button" onclick="incrementPoints('${user.name}')">+</button>
-            </div>
-        
-
-        <div class="right">
-            <h2>${user.name}</h2>
-
-            <p>${user.description}</p>
-
-            <a href="${user.linkendinURL}" target="_blank" rel="noopener noreferrer">
-                in
-            </a>
-        </div>
+      <div class="right">
+        <h2>${user.name}</h2>
+        <p>${user.description || ""}</p>
+        <a href="${user.linkendinURL || "#"}" target="_blank" rel="noopener noreferrer">
+          in
+        </a>
+      </div>
     </div>
-`)
-
-
-
-}    
-function renderuserstoDom(userlist){
-   // document.getElementById("card-container").innerHTML="";
-    $("#card-container").empty();
-    for (const user of userlist){
-        adduserCardtoDom(user);
-    }
-}
-renderuserstoDom (alluser)
-
-function incrementPoints (name){
-    const user= alluser.find((use)=>user.name === name);
-    user.points +=1;
-//    document.getElementById(`user-point-${user.name}`).textcontent =`${user.name}points`;
- $(`#user-point-${user.name}`).text(`${user.points} points`);
-}
-function decrementPoints (name){
-    const user= alluser.find((use)=>user.name === name);
-     user.points -=1;
- $(`#user-point-${user.name}`).text(`${user.points} points`);
-
-
-   // document.getElementById(`user-point-${user.name}`).textcontent =`${user.name}points`;
+  `);
 }
 
-renderuserstoDom (alluser)
+function renderUsersToDom(userList) {
+  $("#card-container").empty();
+  for (const user of userList) {
+    addUserCardToDom(user);
+  }
+}
+
+async function updatePointsInSupabase(id, newPoints) {
+  const { error } = await client
+    .from("students")
+    .update({ points: newPoints })
+    .eq("id", id);
+
+  if (error) {
+    console.error("Failed to update points:", error);
+  }
+}
+
+async function incrementPoints(id) {
+  const user = allUsers.find((u) => u.id === id);
+  if (!user) return;
+
+  user.points += 1;
+  $(`#user-point-${user.id}`).text(`${user.points} points`);
+  await updatePointsInSupabase(user.id, user.points);
+}
+
+async function decrementPoints(id) {
+  const user = allUsers.find((u) => u.id === id);
+  if (!user) return;
+
+  user.points -= 1;
+  $(`#user-point-${user.id}`).text(`${user.points} points`);
+  await updatePointsInSupabase(user.id, user.points);
+}
+
 function sortUsers() {
   const property = document.getElementById("sortBy").value;
-  //const  $property= $("#sortBy").val();
 
-    alluser.sort((a, b) => {
-        if (a[property] > b[property]) return 1;
-        if (a[property] < b[property]) return -1;
-        return 0;
-    });
+  allUsers.sort((a, b) => {
+    if (a[property] > b[property]) return 1;
+    if (a[property] < b[property]) return -1;
+    return 0;
+  });
 
-    renderuserstoDom(alluser);
+  renderUsersToDom(allUsers);
 }
+
+document.addEventListener("DOMContentLoaded", fetchUsers);
